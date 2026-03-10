@@ -3,6 +3,8 @@
   "tagline": "Your tagline here",
   "description": "What your business does, who you serve, and why clients choose you.",
   "language": "en",
+  "theme": "dark",
+  "palette": {},
   "contact": {
     "email": "hello@yourbusiness.com",
     "phone": "",
