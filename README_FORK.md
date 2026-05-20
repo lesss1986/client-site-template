@@ -1,0 +1,197 @@
+# client-site-template — fork + deploy runbook
+
+> Internal Hubnix runbook for delivering a per-client site from this template.
+> Audience: Hubnix delivery engineer (Oleksii, or future agent on this workflow).
+> Last updated: 2026-05-20.
+
+---
+
+## 1 — What this is
+
+A parameterised Astro 4.15 + Tailwind site template, content-driven from a single `src/content/site.json` config. One template; one deployment per client. Currently used to deliver `client-vita-beauty-academy` (Viktoriia, 2026-03-10) and pending deliveries from the per-client pricing methodology pipeline.
+
+**Stack:**
+- Astro 4.15 (static output)
+- Tailwind 3.4
+- Decap CMS at `/admin` (client self-edit; pipeline-injected config)
+- i18n: EN / IT / UK (locale set per-client in `site.json.language`)
+- Schema.org JSON-LD (auto-generated from `site.json.structured_data`)
+- Cloudflare Pages hosting (free tier)
+- Cloudflare Workers + Resend for the order pipeline (separate repo `hubnix-pipeline`)
+- Optional: Calendly booking embed (per-client `site.json.booking`)
+
+---
+
+## 2 — Delivery options
+
+There are two paths to deliver a client site from this template:
+
+### Path A — Automated via `hubnix-pipeline` (preferred)
+
+The order wizard at `hubnixco.com/order` POSTs to `hubnix-pipeline` Worker. The pipeline:
+
+1. Receives client data from wizard intake
+2. Creates a new private repo `hubnix-clients/client-<name>` from this template
+3. Replaces `src/content/site.json` with client data
+4. Replaces `public/admin/config.yml` with a per-client Decap config (correct `repo:` line)
+5. Replaces the `REPLACE_WEB3FORMS_KEY` placeholder in `src/pages/contact.astro`
+6. Creates a Cloudflare Pages project linked to the new repo
+7. Configures custom domain via Cloudflare API
+8. Sends handover email to client (site URL + `/admin` URL + instructions)
+
+Path A is the default for non-pilot engagements once the pipeline is fully active.
+
+### Path B — Manual fork (for pilot / first-real-client / sensitive deployments)
+
+1. `gh repo create hubnix-clients/client-<name> --template hubnix-clients/client-site-template --private`
+2. `git clone https://github.com/hubnix-clients/client-<name>.git && cd client-<name>`
+3. Edit `src/content/site.json` with client data (see §3)
+4. Edit `public/admin/config.yml` `repo:` line to match the new repo path
+5. Replace `REPLACE_WEB3FORMS_KEY` in `src/pages/contact.astro` with the Web3Forms access key
+6. `npm install && npm run build` — verify build passes
+7. `npm run dev` — visual verify in browser
+8. Commit + push
+9. In Cloudflare Pages: connect to the new GitHub repo, framework = Astro, build command = `npm run build`, output dir = `dist`
+10. Add custom domain (if applicable) via Cloudflare Pages → Custom domains
+11. Verify deployment + handover to client
+
+**Path B is what's used for the Ukrainian clinic pilot** (T-CLINIC) until the pipeline is fully battle-tested.
+
+---
+
+## 3 — Per-client `site.json` reference
+
+Required fields:
+- `business_name` — appears in header, footer, page titles, schema.org
+- `description` — appears on homepage, used as meta description
+- `language` — drives i18n (`en` / `it` / `uk`)
+
+Recommended fields:
+- `tagline` — homepage hero
+- `theme` — `dark` (default) or `light`
+- `palette` — override CSS variable defaults; partial overrides supported
+- `contact.email` / `contact.phone` / `contact.address` / `contact.hours`
+- `social.whatsapp` — international format (with country code); WhatsApp Business chat link rendered in footer + contact page
+- `services` — list of `{ name, description }` objects (rendered on homepage + services page)
+- `structured_data.business_type` — Schema.org type: `LocalBusiness`, `MedicalClinic`, `Dentist`, `Restaurant`, `ProfessionalService`, etc.
+- `structured_data.vat_id` — VAT / P.IVA shown on /legal
+- `structured_data.gbp_url` — Google Business Profile URL (added to `sameAs` in JSON-LD)
+- `booking.enabled` + `booking.embed_url` — render booking iframe on /contact
+- `privacy_policy_blocks` — per-client privacy policy sections (each `{ heading, body }`); if present, overrides the default /legal page boilerplate
+- `analytics.requires_consent` — `true` triggers cookie banner; `false` (default) suppresses it
+- `domain.name` — final hostname (canonical URL + Open Graph URL)
+
+Generic placeholders that exist but are not yet wired into rendering: `branding.colors`, `branding.style`, `extra_pages`, `meta.*`. Reserved for pipeline use.
+
+---
+
+## 4 — Decap CMS access for the client
+
+After deployment:
+
+1. Create a Decap-OAuth GitHub App authorisation (uses the `Dev/decap-oauth` Worker at `decap-oauth.hubnixco.com`)
+2. Invite the client's GitHub account as a collaborator on `hubnix-clients/client-<name>` (read-write to `main`)
+3. Client visits `https://<their-site>/admin`, signs in with GitHub, edits content via the Decap UI
+4. Edits commit to GitHub → Cloudflare Pages auto-deploy in ~30-60s
+
+Per-client Decap config is generated by the pipeline (Path A) or hand-edited (Path B). The collections schema in `public/admin/config.yml` exposes every editable field of `site.json` as a structured form.
+
+---
+
+## 5 — Theme calibration per client
+
+Two layers:
+
+1. **Theme** (`site.json.theme`) — `dark` or `light`. Picks a sensible defaults palette.
+2. **Palette overrides** (`site.json.palette`) — any subset of `{ bg, surface, primary, secondary, text, muted, border, hover }`. Hex strings. Empty = theme default.
+
+For brand-kit-driven deployments: capture primary + secondary from the client brand kit; the rest stay defaults unless the brand explicitly requires deviation. See `Hubnix_root/.claude/Skills/hubnix-designer/SKILL.md` for the brand-aware approach if Hubnix is also designing the brand kit.
+
+---
+
+## 6 — Languages
+
+Add a language: extend the `t` object in each page + the layout. Each page has its own translation dictionary at the top of the `.astro` file. Add a key `<lang>: { ... }` mirroring the existing structures.
+
+Current support: EN / IT / UK. Adding DE / FR / ES requires touching ~7 files (layout + 5 pages + Decap config locales list).
+
+---
+
+## 7 — Per-page customisation
+
+Each page (`index`, `services`, `about`, `contact`, `legal`) is a single `.astro` file in `src/pages/`. Modifications are per-page, not template-wide. If a client needs an extra page beyond the 5 standard:
+
+1. Add `src/pages/<new-page>.astro` following the structure of an existing page
+2. Add a `nav-link` in `src/layouts/Layout.astro` (if it should appear in the header)
+3. Add the new page name to `site.json.extra_pages` (cosmetic; not yet wired)
+
+---
+
+## 8 — Pre-deployment verification
+
+Before going live:
+
+- [ ] `npm install && npm run build` succeeds without warnings
+- [ ] Lighthouse score (mobile) ≥ 90 on Performance + ≥ 95 on Accessibility + 100 on SEO + 100 on Best Practices
+- [ ] All 5 pages render correctly in browser (`npm run dev` + visual check)
+- [ ] Contact form successfully submits (Web3Forms key working)
+- [ ] WhatsApp link opens correctly (if `social.whatsapp` set)
+- [ ] Schema.org JSON-LD validates at https://validator.schema.org/
+- [ ] OG preview correct via https://opengraph.dev/
+- [ ] No `REPLACE_*` placeholders remaining anywhere
+- [ ] Privacy policy reflects actual data processors used by the site
+- [ ] `/admin` loads and authenticates correctly
+
+---
+
+## 9 — Hosting + domain
+
+- **Hosting:** Cloudflare Pages, free tier. Each client gets their own Pages project (so one client outage doesn't affect another).
+- **Domain:** client-owned. Either via nameserver delegation to Cloudflare (Path A) or CNAME-only (Path B). See `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/DNS_Domain_Handover_Checklist.md`.
+- **SSL:** Cloudflare-managed (Let's Encrypt). Automatic.
+- **CDN:** Cloudflare. Automatic.
+
+---
+
+## 10 — Hand-back to client
+
+If client wants to leave Hubnix-managed delivery:
+
+1. Transfer the `hubnix-clients/client-<name>` repo to client's GitHub Org / personal
+2. Remove Hubnix collaborators from the repo
+3. Transfer Cloudflare Pages project to client's Cloudflare account (or instruct client to set up their own + re-deploy)
+4. Update Decap OAuth to client-owned app (or document that Decap admin will stop working until client re-configures)
+5. Optionally: migrate DNS off Cloudflare to client's preferred provider
+
+Per `Hubnix_root/06_Departments/Legal/Templates/Contract_AI_Website_Sprint_IT_v1.0_Template.md` Art. 3.5-3.6.
+
+---
+
+## 11 — Known gaps / not yet built
+
+- **Gemini Editor** — natural-language content editing via Claude API. Planned per the 2026-03-10 Sprint 2 directive; not yet built. Decap CMS is the sole editing path for v1.
+- **Astro 5 upgrade** — currently on Astro 4.15. Astro 5 brings improvements but breaking changes; deferred until validated against the test sites.
+- **Per-client favicon + OG image** — placeholders only; client brand-kit dependent. Pipeline does not auto-generate; manual upload required.
+- **robots.txt + sitemap.xml** — not auto-generated. Add manually post-deploy.
+- **Before/after gallery** — clinic-specific component; not in template; add per-engagement if needed.
+
+---
+
+## 12 — Cross-references
+
+- Methodology: `Hubnix_root/01_Services/Per_Client_Pricing_Methodology.md`
+- Wizard intake: `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/Wizard_Intake_Form.md`
+- Research dossier template: `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/Per_Client_Research_Dossier_Template.md`
+- Proposal template: `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/Per_Client_Proposal_Template.md`
+- Day-1 kickoff agenda: `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/Day1_Kickoff_Agenda_Template.md`
+- GBP runbook: `Hubnix_root/03_Knowledge/Guides/20260520-HX-INT-Google_Business_Profile_Delivery_Runbook.md`
+- DNS handover: `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/DNS_Domain_Handover_Checklist.md`
+- Contract template: `Hubnix_root/06_Departments/Legal/Templates/Contract_AI_Website_Sprint_IT_v1.0_Template.md`
+- Privacy generator: `Hubnix_root/06_Departments/Legal/Templates/Privacy_Policy_Generator_Template.md`
+- Risk register: `Hubnix_root/02_Projects/HX_Client_Delivery_Platform/First_Real_Client_Risk_Register.md`
+
+## Amendment log
+
+**2026-05-20 — v1.1 update.** Added: Schema.org JSON-LD generation, OG/Twitter meta tags, GDPR consent checkbox + honeypot on contact form, per-client privacy policy via `privacy_policy_blocks`, conditional cookie banner, booking iframe slot, Decap CMS collections exposing the full site.json schema, fixed Decap repo path (`lesss1986/...` → `hubnix-clients/...`). Fork-and-deploy runbook (this README) first version.
+
+**2026-03-10 — v1.0 initial.** Astro + Tailwind + i18n + CSS variable theme + Decap CMS stub. First deployment: client-vita-beauty-academy.

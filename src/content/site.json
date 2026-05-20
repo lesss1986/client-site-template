@@ -33,6 +33,24 @@
     }
   ],
   "extra_pages": [],
+  "structured_data": {
+    "business_type": "LocalBusiness",
+    "price_range": "",
+    "founding_date": "",
+    "vat_id": "",
+    "gbp_url": ""
+  },
+  "booking": {
+    "enabled": false,
+    "provider": "calendly",
+    "embed_url": ""
+  },
+  "privacy_policy_blocks": [],
+  "analytics": {
+    "provider": "cloudflare_cookieless",
+    "requires_consent": false,
+    "tracking_id": ""
+  },
   "domain": {
     "status": "subdomain",
     "name": ""

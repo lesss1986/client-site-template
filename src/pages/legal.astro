@@ -3,11 +3,45 @@ import Layout from '../layouts/Layout.astro';
 import site from '../content/site.json';
 const lang = site.language || 'en';
 const t: Record<string, Record<string, string>> = {
-  en: { title: 'Legal Notice', biz_info: 'Business Information', privacy_title: 'Privacy Policy', privacy_body: 'We collect personal data only when you contact us via our contact form. This data is used solely to respond to your enquiry and is not shared with third parties. You have the right to request deletion of your data at any time by contacting us.', cookies_title: 'Cookies', cookies_body: 'This website does not use tracking cookies. We may use essential cookies for functionality only.', disclaimer_title: 'Disclaimer', disclaimer_body: 'The information on this website is provided in good faith and for general informational purposes only. We make no representations or warranties of any kind, express or implied, about the completeness, accuracy, or suitability of the information.' },
-  it: { title: 'Note Legali', biz_info: 'Informazioni aziendali', privacy_title: 'Privacy Policy', privacy_body: 'Raccogliamo dati personali solo quando ci contatti tramite il modulo di contatto. Questi dati vengono utilizzati esclusivamente per rispondere alla tua richiesta e non vengono condivisi con terzi. Hai il diritto di richiedere la cancellazione dei tuoi dati in qualsiasi momento contattandoci.', cookies_title: 'Cookie', cookies_body: 'Questo sito non utilizza cookie di tracciamento. Potremmo utilizzare cookie essenziali solo per la funzionalità del sito.', disclaimer_title: 'Disclaimer', disclaimer_body: "Le informazioni su questo sito sono fornite in buona fede e solo a scopo informativo generale. Non rilasciamo alcuna dichiarazione o garanzia di alcun tipo, espressa o implicita, riguardo alla completezza, accuratezza o idoneità delle informazioni." },
-  uk: { title: 'Правова інформація', biz_info: 'Інформація про компанію', privacy_title: 'Політика конфіденційності', privacy_body: 'Ми збираємо персональні дані лише коли ви зв\'язуєтесь з нами через форму. Ці дані використовуються виключно для відповіді на ваш запит і не передаються третім особам. Ви маєте право вимагати видалення своїх даних у будь-який час.', cookies_title: 'Файли cookie', cookies_body: 'Цей сайт не використовує відстежувальні файли cookie. Ми можемо використовувати лише необхідні cookie для функціональності.', disclaimer_title: 'Відмова від відповідальності', disclaimer_body: 'Інформація на цьому сайті надана в добрій вірі та лише для загальних інформаційних цілей. Ми не даємо жодних гарантій щодо повноти, точності або придатності інформації.' },
+  en: { title: 'Legal Notice', biz_info: 'Business Information',
+        privacy_title: 'Privacy Policy',
+        privacy_body_default: 'We collect personal data only when you contact us via our contact form. This data is used solely to respond to your enquiry and is not shared with third parties. You have the right to request deletion of your data at any time by contacting us. Lawful basis: GDPR Art. 6(1)(b) — pre-contractual measures.',
+        cookies_title: 'Cookies',
+        cookies_body_essential: 'This website does not use tracking cookies. We may use essential cookies for site functionality only.',
+        cookies_body_consent: 'This website uses cookies for analytics. We ask for your consent on the first visit. You can withdraw consent at any time by clearing your browser storage.',
+        disclaimer_title: 'Disclaimer',
+        disclaimer_body: 'The information on this website is provided in good faith and for general informational purposes only. We make no representations or warranties of any kind, express or implied, about the completeness, accuracy, or suitability of the information.',
+        rights_title: 'Your Rights (GDPR)',
+        rights_body: 'Under the GDPR, you have the right to access, rectify, delete, restrict processing, or port your personal data. You can also lodge a complaint with the relevant data protection authority. Contact us at the email above to exercise any of these rights.' },
+  it: { title: 'Note Legali', biz_info: 'Informazioni aziendali',
+        privacy_title: 'Privacy Policy',
+        privacy_body_default: 'Raccogliamo dati personali solo quando ci contatti tramite il modulo di contatto. Questi dati vengono utilizzati esclusivamente per rispondere alla tua richiesta e non vengono condivisi con terzi. Hai il diritto di richiedere la cancellazione dei tuoi dati in qualsiasi momento contattandoci. Base giuridica: GDPR Art. 6(1)(b) — misure precontrattuali.',
+        cookies_title: 'Cookie',
+        cookies_body_essential: 'Questo sito non utilizza cookie di tracciamento. Potremmo utilizzare cookie essenziali solo per la funzionalità del sito.',
+        cookies_body_consent: 'Questo sito utilizza cookie per analytics. Chiediamo il tuo consenso alla prima visita. Puoi revocare il consenso in qualsiasi momento cancellando la memoria del browser.',
+        disclaimer_title: 'Disclaimer',
+        disclaimer_body: 'Le informazioni su questo sito sono fornite in buona fede e solo a scopo informativo generale. Non rilasciamo alcuna dichiarazione o garanzia di alcun tipo, espressa o implicita, riguardo alla completezza, accuratezza o idoneità delle informazioni.',
+        rights_title: 'I tuoi diritti (GDPR)',
+        rights_body: 'Ai sensi del GDPR, hai diritto di accesso, rettifica, cancellazione, limitazione del trattamento o portabilità dei tuoi dati personali. Puoi anche presentare reclamo all\'autorità di controllo competente (per l\'Italia: Garante per la Protezione dei Dati Personali, garanteprivacy.it). Per esercitare questi diritti, contattaci all\'email indicata sopra.' },
+  uk: { title: 'Правова інформація', biz_info: 'Інформація про компанію',
+        privacy_title: 'Політика конфіденційності',
+        privacy_body_default: 'Ми збираємо персональні дані лише коли ви зв\'язуєтесь з нами через форму. Ці дані використовуються виключно для відповіді на ваш запит і не передаються третім особам. Ви маєте право вимагати видалення своїх даних у будь-який час.',
+        cookies_title: 'Файли cookie',
+        cookies_body_essential: 'Цей сайт не використовує відстежувальні файли cookie. Ми можемо використовувати лише необхідні cookie для функціональності.',
+        cookies_body_consent: 'Цей сайт використовує файли cookie для аналітики. Ми запитуємо вашу згоду при першому відвідуванні.',
+        disclaimer_title: 'Відмова від відповідальності',
+        disclaimer_body: 'Інформація на цьому сайті надана в добрій вірі та лише для загальних інформаційних цілей. Ми не даємо жодних гарантій щодо повноти, точності або придатності інформації.',
+        rights_title: 'Ваші права',
+        rights_body: 'Згідно з Законом України "Про захист персональних даних" та GDPR (для даних резидентів ЄС), ви маєте право на доступ, виправлення, видалення, обмеження обробки або перенесення своїх персональних даних. Зв\'яжіться з нами за вказаною email-адресою для здійснення цих прав.' },
 };
 const s = t[lang] ?? t['en'];
+
+// Per-client privacy blocks (from site.json privacy_policy_blocks)
+const blocks: Array<{heading: string; body: string}> = site.privacy_policy_blocks || [];
+
+// Cookie behaviour depends on analytics config
+const requiresConsent = site.analytics?.requires_consent === true;
+const cookiesBody = requiresConsent ? s.cookies_body_consent : s.cookies_body_essential;
 ---
 <Layout title={s.title}>
   <section style="padding:80px 0;">
@@ -21,19 +55,38 @@ const s = t[lang] ?? t['en'];
           {site.contact.address && <p style="margin:0 0 4px;">{site.contact.address}</p>}
           {site.contact.email && <p style="margin:0 0 4px;">Email: {site.contact.email}</p>}
           {site.contact.phone && <p style="margin:0;">Tel: {site.contact.phone}</p>}
+          {site.structured_data?.vat_id && <p style="margin:4px 0 0;">VAT / P.IVA: {site.structured_data.vat_id}</p>}
         </div>
-        <div>
-          <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.privacy_title}</h2>
-          <p style="margin:0;">{s.privacy_body}</p>
-        </div>
-        <div>
-          <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.cookies_title}</h2>
-          <p style="margin:0;">{s.cookies_body}</p>
-        </div>
-        <div>
-          <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.disclaimer_title}</h2>
-          <p style="margin:0;">{s.disclaimer_body}</p>
-        </div>
+
+        {blocks.length > 0 ? (
+          <Fragment>
+            {blocks.map(b => (
+              <div>
+                <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{b.heading}</h2>
+                <p style="margin:0; white-space:pre-line;">{b.body}</p>
+              </div>
+            ))}
+          </Fragment>
+        ) : (
+          <Fragment>
+            <div>
+              <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.privacy_title}</h2>
+              <p style="margin:0;">{s.privacy_body_default}</p>
+            </div>
+            <div>
+              <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.cookies_title}</h2>
+              <p style="margin:0;">{cookiesBody}</p>
+            </div>
+            <div>
+              <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.rights_title}</h2>
+              <p style="margin:0;">{s.rights_body}</p>
+            </div>
+            <div>
+              <h2 style="font-size:1rem; font-weight:600; color:var(--color-text); margin:0 0 12px;">{s.disclaimer_title}</h2>
+              <p style="margin:0;">{s.disclaimer_body}</p>
+            </div>
+          </Fragment>
+        )}
       </div>
     </div>
   </section>

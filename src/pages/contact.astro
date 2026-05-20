@@ -3,12 +3,29 @@ import Layout from '../layouts/Layout.astro';
 import site from '../content/site.json';
 const lang = site.language || 'en';
 const t: Record<string, Record<string, string>> = {
-  en: { label: 'Get in touch', title: 'Contact us', sub: "We'd love to hear from you. Reach out any way that's convenient.", name: 'Name', email: 'Email', message: 'Message', send: 'Send message', whatsapp: 'Chat on WhatsApp', success: "✓ Message sent! We'll be in touch soon.", error: 'Something went wrong. Please try again.' },
-  it: { label: 'Contattaci', title: 'Contatti', sub: 'Siamo qui per aiutarti. Scrivici nel modo che preferisci.', name: 'Nome', email: 'Email', message: 'Messaggio', send: 'Invia messaggio', whatsapp: 'Scrivici su WhatsApp', success: '✓ Messaggio inviato! Ti risponderemo presto.', error: 'Qualcosa è andato storto. Riprova.' },
-  uk: { label: "Зв'яжіться", title: 'Контакти', sub: 'Ми раді вам допомогти. Напишіть зручним способом.', name: "Ім'я", email: 'Email', message: 'Повідомлення', send: 'Надіслати', whatsapp: 'WhatsApp', success: '✓ Повідомлення надіслано!', error: 'Щось пішло не так. Спробуйте ще раз.' },
+  en: { label: 'Get in touch', title: 'Contact us', sub: "We'd love to hear from you. Reach out any way that's convenient.",
+        name: 'Name', email: 'Email', message: 'Message', send: 'Send message',
+        whatsapp: 'Chat on WhatsApp', success: "✓ Message sent! We'll be in touch soon.", error: 'Something went wrong. Please try again.',
+        consent_label: 'I have read and accept the',
+        consent_link: 'privacy notice',
+        consent_help: 'Required to send the form. We use your details only to respond to your enquiry.' },
+  it: { label: 'Contattaci', title: 'Contatti', sub: 'Siamo qui per aiutarti. Scrivici nel modo che preferisci.',
+        name: 'Nome', email: 'Email', message: 'Messaggio', send: 'Invia messaggio',
+        whatsapp: 'Scrivici su WhatsApp', success: '✓ Messaggio inviato! Ti risponderemo presto.', error: 'Qualcosa è andato storto. Riprova.',
+        consent_label: 'Ho letto e accetto la',
+        consent_link: 'privacy policy',
+        consent_help: 'Necessario per inviare il modulo. Usiamo i tuoi dati solo per risponderti.' },
+  uk: { label: "Зв'яжіться", title: 'Контакти', sub: 'Ми раді вам допомогти. Напишіть зручним способом.',
+        name: "Ім'я", email: 'Email', message: 'Повідомлення', send: 'Надіслати',
+        whatsapp: 'WhatsApp', success: '✓ Повідомлення надіслано!', error: 'Щось пішло не так. Спробуйте ще раз.',
+        consent_label: 'Я прочитав/-ла та приймаю',
+        consent_link: 'політику конфіденційності',
+        consent_help: 'Необхідно для надсилання форми. Використовуємо ваші дані лише для відповіді.' },
 };
 const s = t[lang] ?? t['en'];
 const inputStyle = "width:100%; padding:12px 16px; border-radius:12px; font-size:14px; color:var(--color-text); background:var(--color-bg); border:1px solid var(--color-border); outline:none; font-family:inherit; box-sizing:border-box;";
+
+const booking = site.booking || { enabled: false };
 ---
 <Layout title={s.title}>
   <section style="padding:80px 0;">
@@ -78,13 +95,29 @@ const inputStyle = "width:100%; padding:12px 16px; border-radius:12px; font-size
               <label style="display:block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--color-muted); margin-bottom:8px;">{s.message} *</label>
               <textarea name="message" rows="5" required style={`${inputStyle} resize:none;`}></textarea>
             </div>
+            <label style="display:flex; align-items:flex-start; gap:10px; color:var(--color-muted); font-size:13px; line-height:1.5; cursor:pointer;">
+              <input name="consent" type="checkbox" required style="margin-top:3px; cursor:pointer; flex-shrink:0;" />
+              <span>{s.consent_label} <a href="/legal" style="color:var(--color-primary); text-decoration:underline;">{s.consent_link}</a>. *</span>
+            </label>
+            <p style="font-size:11px; color:var(--color-muted); margin:-8px 0 0; line-height:1.5;">{s.consent_help}</p>
             <input type="hidden" name="access_key" value="REPLACE_WEB3FORMS_KEY" />
+            <input type="hidden" name="from_name" value={site.business_name} />
+            <input type="hidden" name="botcheck" />
             <button type="submit" class="btn-primary" style="justify-content:center;">{s.send}</button>
             <p id="form-status" style="font-size:12px; text-align:center; display:none; margin:0;"></p>
           </form>
         </div>
 
       </div>
+
+      {booking.enabled && booking.embed_url && (
+        <div style="margin-top:80px; padding-top:64px; border-top:1px solid var(--color-border);">
+          <h2 style="font-size:1.6rem; font-weight:700; color:var(--color-text); margin:0 0 24px;">{lang === 'it' ? 'Prenota un appuntamento' : lang === 'uk' ? 'Запис на прийом' : 'Book an appointment'}</h2>
+          <div style="border-radius:18px; overflow:hidden; border:1px solid var(--color-border); background:var(--color-surface);">
+            <iframe src={booking.embed_url} style="width:100%; height:680px; border:0;" loading="lazy" title="Booking"></iframe>
+          </div>
+        </div>
+      )}
     </div>
   </section>
 </Layout>
@@ -95,6 +128,16 @@ const inputStyle = "width:100%; padding:12px 16px; border-radius:12px; font-size
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
+    // Honeypot
+    if (data.botcheck) return;
+    // Consent must be checked (browser enforces required but defensive)
+    if (!data.consent) {
+      status.style.display = 'block';
+      status.textContent = errorMsg;
+      status.style.color = '#f87171';
+      return;
+    }
+    delete data.botcheck;
     const res = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -1,11 +1,122 @@
-# This file is replaced by the pipeline for each client.
-# Placeholder — do not edit manually.
+# Decap CMS config — REPLACED BY PIPELINE PER CLIENT
+# This default config points to the template repo for development;
+# the pipeline overwrites the `repo:` line with the client's actual repo
+# (`hubnix-clients/client-<name>`) at deployment.
+
 backend:
   name: github
-  repo: lesss1986/client-site-template
+  repo: hubnix-clients/client-site-template
   branch: main
+  base_url: https://decap-oauth.hubnixco.com  # Decap OAuth helper (per Dev/decap-oauth)
 
-media_folder: public/images
-public_folder: /images
+# Where Decap stores uploaded media inside the repo
+media_folder: "public/images"
+public_folder: "/images"
 
-collections: []
+# Editorial workflow off for v1 (immediate-publish; speeds iteration for non-technical clients)
+publish_mode: simple
+
+# i18n locales available — pipeline can prune to client's actual locales
+locales:
+  - en
+  - it
+  - uk
+
+# Collections — what the client sees + edits in the /admin UI
+collections:
+  - name: site
+    label: "Site Settings"
+    delete: false
+    files:
+      - name: business
+        label: "Business Info"
+        file: "src/content/site.json"
+        fields:
+          - { name: business_name, label: "Business name", widget: string }
+          - { name: tagline, label: "Tagline (one-line headline)", widget: string, required: false }
+          - { name: description, label: "Description (full paragraph for homepage)", widget: text }
+          - { name: language, label: "Primary language", widget: select, options: ["en", "it", "uk"], default: "en" }
+          - { name: theme, label: "Theme", widget: select, options: ["dark", "light"], default: "dark" }
+          - name: palette
+            label: "Color palette (override theme defaults — hex codes, optional)"
+            widget: object
+            required: false
+            collapsed: true
+            fields:
+              - { name: bg, label: "Background", widget: string, required: false }
+              - { name: surface, label: "Surface", widget: string, required: false }
+              - { name: primary, label: "Primary brand color", widget: string, required: false }
+              - { name: secondary, label: "Secondary brand color", widget: string, required: false }
+              - { name: text, label: "Text", widget: string, required: false }
+              - { name: muted, label: "Muted text", widget: string, required: false }
+          - name: contact
+            label: "Contact details"
+            widget: object
+            fields:
+              - { name: email, label: "Email", widget: string }
+              - { name: phone, label: "Phone (international format)", widget: string, required: false }
+              - { name: address, label: "Physical address", widget: text, required: false }
+              - { name: hours, label: "Business hours", widget: string, required: false }
+          - name: social
+            label: "Social links"
+            widget: object
+            collapsed: true
+            fields:
+              - { name: facebook, label: "Facebook URL", widget: string, required: false }
+              - { name: instagram, label: "Instagram URL", widget: string, required: false }
+              - { name: whatsapp, label: "WhatsApp number (with country code)", widget: string, required: false }
+              - { name: tiktok, label: "TikTok URL", widget: string, required: false }
+          - name: services
+            label: "Services offered"
+            widget: list
+            fields:
+              - { name: name, label: "Service name", widget: string }
+              - { name: description, label: "Service description", widget: text, required: false }
+          - name: structured_data
+            label: "Schema.org / SEO (advanced)"
+            widget: object
+            collapsed: true
+            required: false
+            fields:
+              - { name: business_type, label: "Business type", widget: select, options: ["Organization", "LocalBusiness", "MedicalClinic", "Dentist", "Restaurant", "Store", "ProfessionalService", "LegalService", "AccountingService"], default: "LocalBusiness" }
+              - { name: price_range, label: "Price range (€/€€/€€€)", widget: string, required: false }
+              - { name: founding_date, label: "Founded (YYYY-MM-DD)", widget: string, required: false }
+              - { name: vat_id, label: "VAT / Tax ID", widget: string, required: false }
+              - { name: gbp_url, label: "Google Business Profile URL", widget: string, required: false }
+          - name: booking
+            label: "Booking / appointments"
+            widget: object
+            collapsed: true
+            required: false
+            fields:
+              - { name: enabled, label: "Booking enabled?", widget: boolean, default: false }
+              - { name: provider, label: "Provider", widget: select, options: ["calendly", "native", "external_link"], default: "calendly", required: false }
+              - { name: embed_url, label: "Calendly / booking embed URL", widget: string, required: false }
+          - name: privacy_policy_blocks
+            label: "Privacy policy sections (per-client; rendered on /legal)"
+            widget: list
+            collapsed: true
+            required: false
+            summary: "{{fields.heading}}"
+            fields:
+              - { name: heading, label: "Section heading", widget: string }
+              - { name: body, label: "Section body (markdown allowed)", widget: text }
+          - name: analytics
+            label: "Analytics tooling (drives cookie banner behaviour)"
+            widget: object
+            collapsed: true
+            required: false
+            fields:
+              - { name: provider, label: "Provider", widget: select, options: ["none", "cloudflare_cookieless", "ga4", "matomo", "plausible"], default: "cloudflare_cookieless" }
+              - { name: requires_consent, label: "Requires consent banner?", widget: boolean, default: false }
+              - { name: tracking_id, label: "Tracking ID (if applicable)", widget: string, required: false }
+          - name: meta
+            label: "Pipeline metadata (read-only — do not edit)"
+            widget: object
+            collapsed: true
+            required: false
+            fields:
+              - { name: order_id, label: "Order ID", widget: string, required: false }
+              - { name: package, label: "Package", widget: string, required: false }
+              - { name: addons, label: "Add-ons", widget: string, required: false }
+              - { name: created_at, label: "Created at", widget: string, required: false }

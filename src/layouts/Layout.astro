@@ -11,13 +11,22 @@ const theme = site.theme || 'dark';
 const t: Record<string, Record<string, string>> = {
   en: { home: 'Home', services: 'Services', about: 'About', contact: 'Contact',
         cta: 'Get in touch', services_btn: 'Our services', footer_rights: 'All rights reserved',
-        built_by: 'Built by', whatsapp: 'WhatsApp', legal: 'Legal' },
+        built_by: 'Built by', whatsapp: 'WhatsApp', legal: 'Legal',
+        cookie_msg: 'We use essential cookies for site functionality. By continuing to browse you accept our use of cookies. See our',
+        cookie_link: 'privacy notice',
+        cookie_accept: 'OK' },
   it: { home: 'Home', services: 'Servizi', about: 'Chi siamo', contact: 'Contatti',
         cta: 'Contattaci', services_btn: 'I nostri servizi', footer_rights: 'Tutti i diritti riservati',
-        built_by: 'Realizzato da', whatsapp: 'WhatsApp', legal: 'Note legali' },
+        built_by: 'Realizzato da', whatsapp: 'WhatsApp', legal: 'Note legali',
+        cookie_msg: 'Utilizziamo cookie essenziali per il funzionamento del sito. Proseguendo la navigazione accetti l\'utilizzo dei cookie. Consulta la',
+        cookie_link: 'privacy policy',
+        cookie_accept: 'OK' },
   uk: { home: 'Головна', services: 'Послуги', about: 'Про нас', contact: 'Контакти',
         cta: 'Зв\'язатися', services_btn: 'Наші послуги', footer_rights: 'Всі права захищені',
-        built_by: 'Створено', whatsapp: 'WhatsApp', legal: 'Правова інформація' },
+        built_by: 'Створено', whatsapp: 'WhatsApp', legal: 'Правова інформація',
+        cookie_msg: 'Ми використовуємо необхідні файли cookie для роботи сайту. Продовжуючи перегляд, ви погоджуєтесь з використанням cookie. Див.',
+        cookie_link: 'політику конфіденційності',
+        cookie_accept: 'ОК' },
 };
 const s = t[lang] ?? t['en'];
 
@@ -26,6 +35,36 @@ const darkDefaults = { bg:'#0a0f1a', surface:'#111827', primary:'#1E88E5', secon
 const lightDefaults = { bg:'#ffffff', surface:'#f5f7f5', primary:'#2d5a3d', secondary:'#4a8c61', text:'#1a1a1a', muted:'#6b7280', border:'rgba(0,0,0,0.08)', hover:'rgba(0,0,0,0.04)' };
 const defaults = theme === 'light' ? lightDefaults : darkDefaults;
 const p = { ...defaults, ...palette };
+
+// Schema.org JSON-LD — per-client structured data
+const sd = site.structured_data || {};
+const businessType = sd.business_type || 'LocalBusiness';
+const canonicalUrl = (site.domain && site.domain.name) ? `https://${site.domain.name}` : '';
+
+const jsonLd: Record<string, any> = {
+  "@context": "https://schema.org",
+  "@type": businessType,
+  "name": site.business_name,
+  "description": site.description,
+};
+if (canonicalUrl) jsonLd.url = canonicalUrl;
+if (site.contact.email) jsonLd.email = site.contact.email;
+if (site.contact.phone) jsonLd.telephone = site.contact.phone;
+if (site.contact.address) jsonLd.address = { "@type": "PostalAddress", "streetAddress": site.contact.address };
+if (site.contact.hours) jsonLd.openingHours = site.contact.hours;
+if (sd.price_range) jsonLd.priceRange = sd.price_range;
+if (sd.founding_date) jsonLd.foundingDate = sd.founding_date;
+if (sd.vat_id) jsonLd.vatID = sd.vat_id;
+if (sd.gbp_url) jsonLd.sameAs = [sd.gbp_url];
+if (site.services && site.services.length > 0) {
+  jsonLd.makesOffer = site.services.map((sv: {name: string; description?: string}) => ({
+    "@type": "Offer",
+    "itemOffered": { "@type": "Service", "name": sv.name, ...(sv.description ? { "description": sv.description } : {}) },
+  }));
+}
+
+// Cookie banner activation — only when analytics provider requires consent
+const showCookieBanner = (site.analytics?.requires_consent === true);
 ---
 <!DOCTYPE html>
 <html lang={lang}>
@@ -34,6 +73,23 @@ const p = { ...defaults, ...palette };
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content={pageDesc} />
   <title>{pageTitle}</title>
+
+  <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={pageDesc} />
+  <meta property="og:locale" content={lang === 'it' ? 'it_IT' : lang === 'uk' ? 'uk_UA' : 'en_US'} />
+  {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+  {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content={pageTitle} />
+  <meta name="twitter:description" content={pageDesc} />
+
+  <!-- Schema.org JSON-LD -->
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -62,6 +118,10 @@ const p = { ...defaults, ...palette };
     .btn-primary:hover { opacity: .88; }
     .btn-outline { display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; border-radius: 14px; background: transparent; color: var(--color-text); font-weight: 600; font-size: 14px; border: 1px solid var(--color-border); transition: background .2s; cursor: pointer; }
     .btn-outline:hover { background: var(--color-hover); }
+    .cookie-banner { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 720px; margin: 0 auto; padding: 16px 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; z-index: 100; font-size: 13px; color: var(--color-muted); box-shadow: 0 10px 40px rgba(0,0,0,0.18); }
+    .cookie-banner.hidden { display: none; }
+    .cookie-banner a { color: var(--color-primary); text-decoration: underline; }
+    .cookie-banner button { background: var(--color-primary); color: #fff; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 <body style="min-height:100vh; display:flex; flex-direction:column;">
@@ -127,5 +187,32 @@ const p = { ...defaults, ...palette };
       </div>
     </div>
   </footer>
+
+  {showCookieBanner && (
+    <div id="cookie-banner" class="cookie-banner">
+      <p style="margin:0; line-height:1.5;">
+        {s.cookie_msg} <a href="/legal">{s.cookie_link}</a>.
+      </p>
+      <button id="cookie-accept" type="button">{s.cookie_accept}</button>
+    </div>
+  )}
+
+  {showCookieBanner && (
+    <script is:inline>
+      (function() {
+        var banner = document.getElementById('cookie-banner');
+        var btn = document.getElementById('cookie-accept');
+        if (!banner || !btn) return;
+        if (localStorage.getItem('hubnix-cookies-ack') === '1') {
+          banner.classList.add('hidden');
+          return;
+        }
+        btn.addEventListener('click', function() {
+          localStorage.setItem('hubnix-cookies-ack', '1');
+          banner.classList.add('hidden');
+        });
+      })();
+    </script>
+  )}
 </body>
 </html>
